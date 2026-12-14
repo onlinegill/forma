@@ -36,6 +36,19 @@ try {
   const deformTopic = await getSpecTopic("deform");
   assert.ok(deformTopic.includes("solidify"), "specTopic(deform) includes solidify");
 
+  // Exercise the low-poly examples through the packaged WASM API. With segs=6,
+  // ignoring rings would silently produce 72 faces instead of 24.
+  for (const [primitive, verts] of [
+    ["sphere(1, segs=6, rings=4)", 20],
+    ["torus(2, 0.5, segs=6, rings=4)", 24],
+  ]) {
+    const result = await evalPipe(`p = ${primitive}`, { strict: true });
+    assert.equal(result.ok, true, result.text);
+    assert.equal(result.parts.p.verts, verts, primitive);
+    assert.equal(result.parts.p.faces, 24, primitive);
+    assert.equal(result.parts.p.watertight, true, primitive);
+  }
+
   const flangeCode = `
 flange = box(4, 2, 0.4)
   | mat("brushed_steel", color=(0.55, 0.68, 0.85), metallic=0.9, roughness=0.25)

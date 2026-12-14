@@ -52,6 +52,8 @@ apples = sphere(0.04, at=[(0.3 * rand(i, 1), 0.2 * rand(i, 2), 0.04) for i in ra
 
 ## Core `Sculta-Pipe` primitives
 
+> **npm compatibility:** The `sphere` and `torus` examples with `rings` require `sculta-3d@0.4.7` or later. On `0.4.6`, omit `rings` to use the default resolution. With `segs=6`, both shapes then have 72 faces instead of 24. Run `sculta spec` with the same executable you use for `eval` to check the supported arguments.
+
 | Primitive | Signature | Notes |
 | --- | --- | --- |
 | `box` | `box(sx, sy, sz, at=, z0=)` | Centered at origin unless `at` or `z0` is given. |
