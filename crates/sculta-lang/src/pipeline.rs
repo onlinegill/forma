@@ -3770,6 +3770,20 @@ impl<'a> Parser<'a> {
                 {
                     rgba[3] = av.as_num(&ctx)? as f32;
                 }
+                // #776: out-of-range colour channels and PBR factors are silently clamped
+                // downstream; warn so a 0-255 colour or a >1 metallic is not a quiet surprise.
+                let mut oob: Vec<String> = Vec::new();
+                for (i, c) in rgba.iter().enumerate() {
+                    if !c.is_finite() || *c < 0.0 || *c > 1.0 {
+                        oob.push(format!("color[{}]={c}", i));
+                    }
+                }
+                if !metallic.is_finite() || !(0.0..=1.0).contains(&metallic) {
+                    oob.push(format!("metallic={metallic}"));
+                }
+                if !roughness.is_finite() || !(0.0..=1.0).contains(&roughness) {
+                    oob.push(format!("roughness={roughness}"));
+                }
                 rgba = [
                     rgba[0].clamp(0.0, 1.0),
                     rgba[1].clamp(0.0, 1.0),
@@ -3778,6 +3792,11 @@ impl<'a> Parser<'a> {
                 ];
                 let emissive = if let Some(ev) = kw.get("emissive") {
                     let v = ev.as_vec3(&ctx)?;
+                    for (i, c) in [v.x, v.y, v.z].into_iter().enumerate() {
+                        if !c.is_finite() || c < 0.0 || c > 1.0 {
+                            oob.push(format!("emissive[{}]={c}", i));
+                        }
+                    }
                     [
                         (v.x as f32).clamp(0.0, 1.0),
                         (v.y as f32).clamp(0.0, 1.0),
@@ -3786,6 +3805,12 @@ impl<'a> Parser<'a> {
                 } else {
                     [0.0, 0.0, 0.0]
                 };
+                if !oob.is_empty() {
+                    self.scene.push_warning(format!(
+                        "{ctx}: mat: {} outside 0..1 and clamped; colour channels are 0..1, divide 0-255 values by 255",
+                        oob.join(", ")
+                    ));
+                }
                 let emissive_strength = kw
                     .get("emissive_strength")
                     .map(|v| v.as_num(&ctx))
