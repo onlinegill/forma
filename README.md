@@ -44,6 +44,10 @@ section(flange, 0.0)
 EOF
 ```
 
+Requires Rust 1.82 or newer (the workspace `rust-version`). A `rust-toolchain.toml` pins the
+channel so version managers pick it up: mise users run `mise trust && mise install` (or just
+`cargo build`, which honours the file); rustup users are handled automatically.
+
 ### Option 2 — Build Native Rust Binary (~1.7–1.8 MB)
 
 ```bash
